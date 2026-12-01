@@ -62,6 +62,7 @@ function showAuth(){
   $('authSubmit').textContent='Masuk';
   $('switchAuthMode').textContent='Buat akun baru';
   $('authHint').textContent='Jika belum memiliki akun, pilih Buat akun baru.';
+  $('resendConfirmation').classList.add('hidden');
   if(!$('authDialog').open)$('authDialog').showModal();
 }
 $('switchAuthMode').onclick=()=>{
@@ -74,6 +75,7 @@ $('switchAuthMode').onclick=()=>{
   $('authSubmit').textContent=signup?'Daftar':'Masuk';
   $('switchAuthMode').textContent=signup?'Kembali ke login':'Buat akun baru';
   $('authHint').textContent=signup?'Setelah akun terverifikasi, masuk lalu buat organisasi pertama.':'';
+  $('resendConfirmation').classList.add('hidden');
 };
 async function openWorkspace(membership){
   activeOrgId=membership.organization_id;
@@ -126,7 +128,7 @@ $('authForm').onsubmit=async e=>{
     if(cloudMode==='signup'){
       const {data,error}=await cloudClient.auth.signUp({email,password,options:{data:{full_name:$('cloudFullName').value.trim()},emailRedirectTo:'https://kknsadeng3.github.io/Buku-Keuangan-Digital/'}});
       if(error)throw error;
-      if(!data.session){toast('Pendaftaran diterima. Periksa email untuk verifikasi, lalu login.');return;}
+      if(!data.session){$('resendConfirmation').classList.remove('hidden');$('authHint').textContent='Pendaftaran diterima. Periksa email masuk atau folder spam. Jika belum menerima, Anda dapat meminta email konfirmasi dikirim ulang.';toast('Email konfirmasi dikirim.');return;}
       cloudUser=data.user;
       $('authDialog').close();
       $('cloudNewOrg').value=$('cloudOrgName').value.trim();
@@ -145,6 +147,18 @@ $('authForm').onsubmit=async e=>{
 $('logoutBtn').onclick=async()=>{
   try{await cloudClient.auth.signOut()}catch{}
   activeOrgId=null;cloudUser=null;db.user=null;persist();showAuth();
+};
+
+$('resendConfirmation').onclick=async()=>{
+  const email=$('cloudEmail').value.trim().toLowerCase();
+  if(!email){toast('Masukkan email yang digunakan saat pendaftaran.');return;}
+  const button=$('resendConfirmation');button.disabled=true;button.textContent='Mengirim...';
+  try{
+    const {error}=await cloudClient.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://kknsadeng3.github.io/Buku-Keuangan-Digital/'}});
+    if(error)throw error;
+    toast('Permintaan kirim ulang berhasil. Periksa email masuk dan folder spam.');
+  }catch(err){toast(err.message||'Email konfirmasi belum dapat dikirim ulang. Coba beberapa saat lagi.');}
+  finally{button.disabled=false;button.textContent='Kirim ulang email konfirmasi';}
 };
 async function cloudBoot(){
   db.user=null;render();
