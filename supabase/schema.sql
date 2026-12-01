@@ -43,7 +43,7 @@ create table if not exists public.transactions (
   organization_id uuid not null references public.organizations(id) on delete cascade,
   activity_id uuid references public.activities(id) on delete set null,
   budget_id uuid,
-  type not null check (type in ('income','expense')),
+  type text not null check (type in ('income','expense')),
   date date not null,
   amount numeric(18,2) not null check (amount > 0),
   description text not null,
