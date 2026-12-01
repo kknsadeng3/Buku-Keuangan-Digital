@@ -42,7 +42,8 @@ create table if not exists public.transactions (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   activity_id uuid references public.activities(id) on delete set null,
-  type text not null check (type in ('income','expense')),
+  budget_id uuid references public.budgets(id) on delete set null,
+  type not null check (type in ('income','expense')),
   date date not null,
   amount numeric(18,2) not null check (amount > 0),
   description text not null,
@@ -150,7 +151,7 @@ create policy "activities finance write" on public.activities for all to authent
 
 create policy "transactions read org" on public.transactions for select to authenticated using (public.is_org_member(organization_id));
 create policy "transactions finance insert" on public.transactions for insert to authenticated with check (public.has_org_role(organization_id,array['bendahara']) and created_by=auth.uid());
-create policy "transactions finance update" on public.transactions for update to authenticated using (public.has_org_role(organization_id,array['ketua','bendahara'])) with check (public.has_org_role(organization_id,array['ketua','bendahara']));
+create policy "transactions chair update" on public.transactions for update to authenticated using (public.has_org_role(organization_id,array['ketua'])) with check (public.has_org_role(organization_id,array['ketua']));
 create policy "transactions finance delete" on public.transactions for delete to authenticated using (public.has_org_role(organization_id,array['ketua','bendahara']));
 
 create policy "budgets read org" on public.budgets for select to authenticated using (public.is_org_member(organization_id));
