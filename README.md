@@ -1,32 +1,37 @@
 # Buku Keuangan Digital
 
-Aplikasi pembukuan organisasi berbasis web. Target pengembangan: satu website yang dapat digunakan banyak organisasi dengan data terisolasi, akun pengurus masing-masing, dan akses lintas perangkat.
+Aplikasi pembukuan organisasi berbasis web. Target: satu aplikasi untuk banyak organisasi dengan akun terpisah dan akses lintas perangkat.
 
-## Fitur aplikasi saat ini
+## Fitur pembukuan
 - Dashboard kas, transaksi, persetujuan, laporan, dan jejak aktivitas.
-- Kegiatan dengan rekap pemasukan/pengeluaran per kegiatan.
+- Pencatatan pemasukan/pengeluaran per kegiatan.
 - Agenda surat masuk dan surat keluar.
-- Empat peran lokal: Ketua, Bendahara, Sekretaris, dan Anggota.
+- Empat peran: Ketua, Bendahara, Sekretaris, dan Anggota.
 - Backup/pemulihan JSON, ekspor CSV, cetak/PDF, dan PWA.
 
-## Status multi-organisasi dan sinkronisasi
-Fondasi database Supabase multi-organisasi sudah ditambahkan di folder `supabase/`:
-- `schema.sql`: tabel organisasi, keanggotaan, transaksi, kegiatan, anggaran, surat, audit, RLS, dan penyimpanan bukti privat.
-- `SETUP.md`: panduan menyiapkan project Supabase dan menjalankan skema.
+## Koneksi akun Supabase
+- Frontend sudah dikonfigurasi ke project Supabase melalui `supabase-config.js`.
+- Login/pendaftaran menggunakan email dan password Supabase Auth.
+- Pengguna dapat membuat organisasi melalui fungsi database `create_organization`; pembuat menjadi Ketua.
+- Akun dapat memiliki beberapa keanggotaan organisasi dan memilih ruang organisasi.
 
-**Penting: integrasi frontend ke Supabase belum selesai.** Website yang dipublikasikan masih memakai penyimpanan lokal browser; membuat database Supabase saja belum membuat data tersinkron antar-HP. Jangan gunakan data produksi atau menganggap data sudah dibagikan sebelum integrasi dan pengujian selesai.
+## Status penting: sinkronisasi pembukuan belum selesai
+Login Supabase dan pemilihan organisasi sudah dihubungkan, tetapi **data pembukuan (transaksi, kegiatan, anggaran, surat, bukti, dan audit) pada aplikasi saat ini masih disimpan secara lokal di browser**, dengan penyimpanan lokal terpisah per ID organisasi pada perangkat tersebut. Data belum tersinkron antar-HP. Jangan gunakan aplikasi ini sebagai sistem pembukuan online bersama sampai sinkronisasi tabel dan pengujian keamanan selesai.
 
-## Menyiapkan Supabase
-Ikuti langkah pada [supabase/SETUP.md](supabase/SETUP.md). Jangan pernah menaruh secret/service-role key di website. Hanya URL project dan publishable/anon key yang boleh digunakan pada frontend setelah RLS diverifikasi.
+Skema backend tersedia di `supabase/schema.sql`. Jalankan skema pada SQL Editor Supabase. RLS diaktifkan untuk tabel organisasi dan pembukuan. Setiap perubahan skema berikutnya perlu dijalankan sesuai instruksi.
 
-## Login dan data lokal versi saat ini
-Pada versi transisi, aplikasi membuat akun lokal untuk Ketua, Bendahara, Sekretaris, dan Anggota. Akun serta transaksi tersimpan di localStorage browser dan tidak otomatis tersedia di perangkat lain.
+## Pengaturan Supabase
+1. URL project dan publishable/anon key berada di `supabase-config.js`. Publishable key memang boleh digunakan pada frontend; jangan pernah menaruh service-role key atau database password di repository.
+2. Supabase Authentication harus mengizinkan metode Email.
+3. Atur Site URL dan Redirect URL ke alamat GitHub Pages.
+4. Jika konfirmasi email aktif, pengguna harus memverifikasi email sebelum login.
 
 ## Keamanan dan batasan
-- Skema Supabase menggunakan Row Level Security untuk membatasi data berdasarkan organisasi dan peran.
-- Login lokal versi saat ini bukan autentikasi server dan bukan kontrol keamanan produksi.
-- Audit lokal dapat diubah oleh pemilik perangkat. Audit server baru akan berlaku setelah integrasi frontend.
-- Data lama tidak otomatis dipindahkan. Unduh backup JSON sebelum migrasi.
+- Login email ditangani Supabase Auth.
+- Pembatasan data server-side bergantung pada RLS.
+- Menu peran pada frontend bukan pengganti RLS.
+- Audit log lokal dapat diubah oleh pemilik perangkat.
+- Data lokal lama tidak otomatis dipindahkan; unduh backup JSON sebelum migrasi.
 
-## Deploy GitHub Pages
-Repository menggunakan GitHub Pages. Setelah perubahan frontend, lakukan hard refresh (`Ctrl + Shift + R`) jika browser masih menampilkan cache lama.
+## Deploy
+Repository dipublikasikan melalui GitHub Pages. Setelah perubahan, muat ulang dengan `Ctrl + Shift + R`.
