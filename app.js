@@ -75,7 +75,7 @@ $('switchAuthMode').onclick=()=>{
   $('authSubmit').textContent=signup?'Daftar':'Masuk';
   $('switchAuthMode').textContent=signup?'Kembali ke login':'Buat akun baru';
   $('authHint').textContent=signup?'Setelah akun terverifikasi, masuk lalu buat organisasi pertama.':'';
-  $('resendConfirmation').classList.add('hidden');
+  $('resendConfirmation').classList.toggle('hidden',!signup);
 };
 async function openWorkspace(membership){
   activeOrgId=membership.organization_id;
