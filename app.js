@@ -98,7 +98,7 @@ async function refreshMemberships(){
   }else{
     $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+' · '+esc(roles[m.role]||m.role)+'</option>').join('');
   }
-  $('cloudOrgDialog').showModal();
+  if(!$('cloudOrgDialog').open)$('cloudOrgDialog').showModal();
 }
 $('openCloudOrg').onclick=async e=>{
   e.preventDefault();
