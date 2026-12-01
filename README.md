@@ -5,7 +5,7 @@ Aplikasi pembukuan organisasi berbasis web yang berjalan **secara lokal/offline*
 ## Fitur
 - Login lokal dengan empat peran: Ketua, Bendahara, Sekretaris, dan Anggota.
 - Pemisahan menu dan tindakan berdasarkan peran.
-- Bendahara mencatat pemasukan/pengeluaran, anggaran, bukti transaksi, dan laporan.
+- Bendahara mengelola daftar kegiatan dan mencatat pemasukan/pengeluaran yang wajib dikaitkan dengan kegiatan aktif.\n- Rekap per kegiatan menampilkan pemasukan, pengeluaran, saldo bersih, dan jumlah transaksi tertunda. Laporan bulanan dapat difilter berdasarkan kegiatan dan diekspor ke CSV.\n- Transaksi lama yang dibuat sebelum fitur kegiatan tersedia akan tampil sebagai “Belum dikategorikan” pada laporan keseluruhan.
 - Ketua meninjau, menyetujui, atau menolak transaksi pengeluaran.
 - Sekretaris mengelola agenda surat masuk dan surat keluar.
 - Anggota melihat dashboard, laporan, dan agenda surat.
@@ -20,7 +20,7 @@ Aplikasi pembukuan organisasi berbasis web yang berjalan **secara lokal/offline*
 
 ## Hak akses
 - **Ketua:** dashboard, persetujuan transaksi, laporan, jejak audit, pengaturan organisasi, dan agenda surat (lihat).
-- **Bendahara:** dashboard, transaksi, anggaran, laporan, jejak audit, dan agenda surat (lihat).
+- **Bendahara:** dashboard, daftar kegiatan, transaksi, anggaran, laporan, jejak audit, dan agenda surat (lihat).
 - **Sekretaris:** dashboard dan pengelolaan surat masuk/keluar.
 - **Anggota:** dashboard, laporan, dan agenda surat (lihat).
 
