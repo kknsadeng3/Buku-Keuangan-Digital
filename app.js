@@ -124,7 +124,7 @@ $('authForm').onsubmit=async e=>{
   try{
     const email=$('cloudEmail').value.trim().toLowerCase(),password=$('cloudPassword').value;
     if(cloudMode==='signup'){
-      const {data,error}=await cloudClient.auth.signUp({email,password,options:{data:{full_name:$('cloudFullName').value.trim()}}});
+      const {data,error}=await cloudClient.auth.signUp({email,password,options:{data:{full_name:$('cloudFullName').value.trim()},emailRedirectTo:'https://kknsadeng3.github.io/Buku-Keuangan-Digital/'}});
       if(error)throw error;
       if(!data.session){toast('Pendaftaran diterima. Periksa email untuk verifikasi, lalu login.');return;}
       cloudUser=data.user;
