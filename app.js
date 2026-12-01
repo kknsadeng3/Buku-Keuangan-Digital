@@ -148,14 +148,21 @@ $('logoutBtn').onclick=async()=>{
 };
 async function cloudBoot(){
   db.user=null;render();
+  // Tampilkan login seketika; pemeriksaan sesi Supabase berjalan setelahnya.
+  showAuth();
   try{
     const {data,error}=await cloudClient.auth.getSession();
     if(error)throw error;
     if(data.session){
       cloudUser=data.session.user;
+      $('authDialog').close();
       await refreshMemberships();
-    }else showAuth();
-  }catch(err){console.error(err);toast('Koneksi Supabase gagal: '+(err.message||'periksa konfigurasi'));showAuth();}
+    }
+  }catch(err){
+    console.error(err);
+    toast('Koneksi Supabase gagal: '+(err.message||'periksa konfigurasi'));
+    showAuth();
+  }
 }
 $('roleLabel').textContent='Menghubungkan ke akun online...';
 cloudBoot();
