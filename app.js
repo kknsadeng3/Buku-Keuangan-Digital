@@ -47,7 +47,7 @@ function downloadBackup(){let blob=new Blob([JSON.stringify({...db,user:null},nu
 $('backupBtn').onclick=downloadBackup;$('downloadBackup').onclick=downloadBackup;$('restoreBackup').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());if(!Array.isArray(d.transactions)||!Array.isArray(d.budgets)||!d.settings)throw Error();if(!confirm('Pulihkan backup? Data lokal saat ini akan diganti.'))return;db={...structuredClone(defaults),...d,activities:Array.isArray(d.activities)?d.activities:[],user:null};audit('Pulihkan backup','Backup JSON dipulihkan');persist();$('authDialog').close();showAuth();toast('Backup dipulihkan.')}catch{toast('File backup tidak valid.')}e.target.value=''};
 $('clearLocal').onclick=()=>{if(!can('settings'))return;if(confirm('Hapus seluruh data dan akun pada perangkat ini? Pastikan backup tersedia.')){localStorage.removeItem(STORE);db=structuredClone(defaults);persist();showAuth();toast('Data lokal dihapus.')}};
 $('logoutBtn').onclick=()=>{if(!db.user)return;const who=db.user.display;db.user=null;audit('Logout','Keluar dari akun '+who);persist();$('currentUser').textContent='Belum login';showAuth()};
-$('reportMonth').value=today().slice(0,7);render();if(!db.user)showAuth();else{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-dashboard'));applyRole()}
+$('reportMonth').value=today().slice(0,7);render();
 
 // Supabase account/workspace connection (data migration and cloud sync are a separate next step).
 const cloudClient=window.supabase.createClient(window.BKD_SUPABASE_URL,window.BKD_SUPABASE_ANON_KEY);
