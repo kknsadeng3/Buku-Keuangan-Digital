@@ -144,9 +144,10 @@ $('authForm').onsubmit=async e=>{
 };
 $('logoutBtn').onclick=async()=>{
   try{await cloudClient.auth.signOut()}catch{}
-  activeOrgId=null;cloudUser=null;db.user=null;showAuth();
+  activeOrgId=null;cloudUser=null;db.user=null;persist();showAuth();
 };
 async function cloudBoot(){
+  db.user=null;render();
   try{
     const {data,error}=await cloudClient.auth.getSession();
     if(error)throw error;
