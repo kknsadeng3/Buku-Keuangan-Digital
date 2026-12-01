@@ -1,4 +1,4 @@
-const STORE='bkd_local_roles_v2';
+let STORE='bkd_local_roles_v2';
 const roles={ketua:'Ketua',bendahara:'Bendahara',sekretaris:'Sekretaris',anggota:'Anggota'};
 const defaults={settings:{org:'Organisasi Saya',treasurer:''},transactions:[],activities:[],budgets:[],audit:[],letters:[],accounts:[],user:null};
 let db=load(),editingId=null,editingLetterId=null,editingActivityId=null;
@@ -48,3 +48,113 @@ $('backupBtn').onclick=downloadBackup;$('downloadBackup').onclick=downloadBackup
 $('clearLocal').onclick=()=>{if(!can('settings'))return;if(confirm('Hapus seluruh data dan akun pada perangkat ini? Pastikan backup tersedia.')){localStorage.removeItem(STORE);db=structuredClone(defaults);persist();showAuth();toast('Data lokal dihapus.')}};
 $('logoutBtn').onclick=()=>{if(!db.user)return;const who=db.user.display;db.user=null;audit('Logout','Keluar dari akun '+who);persist();$('currentUser').textContent='Belum login';showAuth()};
 $('reportMonth').value=today().slice(0,7);render();if(!db.user)showAuth();else{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-dashboard'));applyRole()}
+
+// Supabase account/workspace connection (data migration and cloud sync are a separate next step).
+const cloudClient=window.supabase.createClient(window.BKD_SUPABASE_URL,window.BKD_SUPABASE_ANON_KEY);
+let cloudMode='login',cloudUser=null,cloudMemberships=[],activeOrgId=null;
+function showAuth(){
+  cloudMode='login';
+  $('authTitle').textContent='Masuk ke akun organisasi';
+  $('authIntro').textContent='Gunakan email dan kata sandi. Satu akun dapat menjadi anggota beberapa organisasi.';
+  $('cloudFullName').classList.remove('required');
+  $('cloudFullName').parentElement.classList.add('hidden');
+  $('cloudOrgName').parentElement.classList.add('hidden');
+  $('authSubmit').textContent='Masuk';
+  $('switchAuthMode').textContent='Buat akun baru';
+  $('authHint').textContent='Jika belum memiliki akun, pilih Buat akun baru.';
+  if(!$('authDialog').open)$('authDialog').showModal();
+}
+$('switchAuthMode').onclick=()=>{
+  cloudMode=cloudMode==='login'?'signup':'login';
+  const signup=cloudMode==='signup';
+  $('authTitle').textContent=signup?'Daftar akun baru':'Masuk ke akun organisasi';
+  $('authIntro').textContent=signup?'Buat akun email pribadi. Gunakan email aktif untuk verifikasi.':'Gunakan email dan kata sandi akun Anda.';
+  $('cloudFullName').parentElement.classList.toggle('hidden',!signup);
+  $('cloudOrgName').parentElement.classList.toggle('hidden',!signup);
+  $('authSubmit').textContent=signup?'Daftar':'Masuk';
+  $('switchAuthMode').textContent=signup?'Kembali ke login':'Buat akun baru';
+  $('authHint').textContent=signup?'Setelah akun terverifikasi, masuk lalu buat organisasi pertama.':'';
+};
+async function openWorkspace(membership){
+  activeOrgId=membership.organization_id;
+  const orgName=membership.organizations?.name||'Organisasi';
+  STORE='bkd_local_org_'+activeOrgId;
+  db=load();
+  db.settings.org=orgName;
+  db.user={role:membership.role,display:roles[membership.role]||membership.role,username:cloudUser.email};
+  persist();
+  $('cloudOrgDialog').close();
+  $('orgTitle').textContent=orgName;
+  $('roleLabel').textContent=db.user.display+' · Akun online / data lokal sementara';
+  $('authDialog').close();
+  toast('Berhasil masuk ke '+orgName+'. Catatan: sinkronisasi data cloud belum diaktifkan.');
+}
+async function refreshMemberships(){
+  const {data,error}=await cloudClient.from('memberships').select('organization_id,role,organizations(name)').order('created_at');
+  if(error)throw error;
+  cloudMemberships=data||[];
+  if(!cloudMemberships.length){
+    $('cloudOrgSelect').innerHTML='<option value="">Belum ada organisasi</option>';
+  }else{
+    $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+' · '+esc(roles[m.role]||m.role)+'</option>').join('');
+  }
+  $('cloudOrgDialog').showModal();
+}
+$('openCloudOrg').onclick=async e=>{
+  e.preventDefault();
+  const m=cloudMemberships[Number($('cloudOrgSelect').value)];
+  if(!m)return toast('Pilih organisasi yang tersedia atau buat organisasi baru.');
+  try{await openWorkspace(m)}catch(err){toast(err.message||'Gagal membuka organisasi.')}
+};
+$('createCloudOrg').onclick=async()=>{
+  const name=$('cloudNewOrg').value.trim();
+  if(name.length<2)return toast('Nama organisasi minimal 2 karakter.');
+  try{
+    const {data,error}=await cloudClient.rpc('create_organization',{org_name:name});
+    if(error)throw error;
+    await refreshMemberships();
+    const membership=cloudMemberships.find(m=>m.organization_id===data);
+    if(membership)await openWorkspace(membership);
+    $('cloudNewOrg').value='';
+  }catch(err){toast(err.message||'Gagal membuat organisasi.')}
+};
+$('authForm').onsubmit=async e=>{
+  e.preventDefault();
+  const submit=$('authSubmit');submit.disabled=true;submit.textContent='Memproses...';
+  try{
+    const email=$('cloudEmail').value.trim().toLowerCase(),password=$('cloudPassword').value;
+    if(cloudMode==='signup'){
+      const {data,error}=await cloudClient.auth.signUp({email,password,options:{data:{full_name:$('cloudFullName').value.trim()}}});
+      if(error)throw error;
+      if(!data.session){toast('Pendaftaran diterima. Periksa email untuk verifikasi, lalu login.');return;}
+      cloudUser=data.user;
+      $('authDialog').close();
+      $('cloudNewOrg').value=$('cloudOrgName').value.trim();
+      await refreshMemberships();
+      if(!cloudMemberships.length&&$('cloudNewOrg').value)await $('createCloudOrg').onclick();
+    }else{
+      const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      cloudUser=data.user;
+      $('authDialog').close();
+      await refreshMemberships();
+    }
+  }catch(err){toast(err.message||'Tidak dapat menghubungkan akun.')}
+  finally{submit.disabled=false;submit.textContent=cloudMode==='signup'?'Daftar':'Masuk';}
+};
+$('logoutBtn').onclick=async()=>{
+  try{await cloudClient.auth.signOut()}catch{}
+  activeOrgId=null;cloudUser=null;db.user=null;showAuth();
+};
+async function cloudBoot(){
+  try{
+    const {data,error}=await cloudClient.auth.getSession();
+    if(error)throw error;
+    if(data.session){
+      cloudUser=data.session.user;
+      await refreshMemberships();
+    }else showAuth();
+  }catch(err){console.error(err);toast('Koneksi Supabase gagal: '+(err.message||'periksa konfigurasi'));showAuth();}
+}
+$('roleLabel').textContent='Menghubungkan ke akun online...';
+cloudBoot();
