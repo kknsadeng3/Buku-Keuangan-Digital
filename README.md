@@ -1,38 +1,32 @@
 # Buku Keuangan Digital
 
-Aplikasi pembukuan organisasi berbasis web yang berjalan **secara lokal/offline** melalui browser. Tidak menggunakan Supabase dan tidak memiliki sinkronisasi online.
+Aplikasi pembukuan organisasi berbasis web. Target pengembangan: satu website yang dapat digunakan banyak organisasi dengan data terisolasi, akun pengurus masing-masing, dan akses lintas perangkat.
 
-## Fitur
-- Login lokal dengan empat peran: Ketua, Bendahara, Sekretaris, dan Anggota.
-- Pemisahan menu dan tindakan berdasarkan peran.
-- Bendahara mengelola daftar kegiatan dan mencatat pemasukan/pengeluaran yang wajib dikaitkan dengan kegiatan aktif.\n- Rekap per kegiatan menampilkan pemasukan, pengeluaran, saldo bersih, dan jumlah transaksi tertunda. Laporan bulanan dapat difilter berdasarkan kegiatan dan diekspor ke CSV.\n- Transaksi lama yang dibuat sebelum fitur kegiatan tersedia akan tampil sebagai “Belum dikategorikan” pada laporan keseluruhan.
-- Ketua meninjau, menyetujui, atau menolak transaksi pengeluaran.
-- Sekretaris mengelola agenda surat masuk dan surat keluar.
-- Anggota melihat dashboard, laporan, dan agenda surat.
-- Jejak aktivitas lokal, backup/pemulihan JSON, ekspor CSV, cetak/PDF.
-- PWA/service worker untuk membuka aplikasi kembali saat offline.
+## Fitur aplikasi saat ini
+- Dashboard kas, transaksi, persetujuan, laporan, dan jejak aktivitas.
+- Kegiatan dengan rekap pemasukan/pengeluaran per kegiatan.
+- Agenda surat masuk dan surat keluar.
+- Empat peran lokal: Ketua, Bendahara, Sekretaris, dan Anggota.
+- Backup/pemulihan JSON, ekspor CSV, cetak/PDF, dan PWA.
 
-## Login pertama kali
-1. Buka aplikasi. Pada penggunaan pertama, halaman akan meminta pembuatan empat akun.
-2. Buat username dan kata sandi berbeda untuk Ketua, Bendahara, Sekretaris, dan Anggota.
-3. Setelah akun dibuat, login menggunakan username dan kata sandi sesuai peran.
-4. Untuk penggunaan harian, setiap pengguna keluar dari akun sebelum perangkat dipakai pengguna lain.
+## Status multi-organisasi dan sinkronisasi
+Fondasi database Supabase multi-organisasi sudah ditambahkan di folder `supabase/`:
+- `schema.sql`: tabel organisasi, keanggotaan, transaksi, kegiatan, anggaran, surat, audit, RLS, dan penyimpanan bukti privat.
+- `SETUP.md`: panduan menyiapkan project Supabase dan menjalankan skema.
 
-## Hak akses
-- **Ketua:** dashboard, persetujuan transaksi, laporan, jejak audit, pengaturan organisasi, dan agenda surat (lihat).
-- **Bendahara:** dashboard, daftar kegiatan, transaksi, anggaran, laporan, jejak audit, dan agenda surat (lihat).
-- **Sekretaris:** dashboard dan pengelolaan surat masuk/keluar.
-- **Anggota:** dashboard, laporan, dan agenda surat (lihat).
+**Penting: integrasi frontend ke Supabase belum selesai.** Website yang dipublikasikan masih memakai penyimpanan lokal browser; membuat database Supabase saja belum membuat data tersinkron antar-HP. Jangan gunakan data produksi atau menganggap data sudah dibagikan sebelum integrasi dan pengujian selesai.
 
-## Data dan batasan keamanan
-Aplikasi ini sengaja tidak menggunakan sinkronisasi Supabase. Seluruh akun, transaksi, surat, bukti, dan audit disimpan pada localStorage browser di perangkat yang digunakan. Data tidak otomatis dibagikan ke perangkat lain. Lakukan backup JSON berkala dan simpan salinannya di tempat aman.
+## Menyiapkan Supabase
+Ikuti langkah pada [supabase/SETUP.md](supabase/SETUP.md). Jangan pernah menaruh secret/service-role key di website. Hanya URL project dan publishable/anon key yang boleh digunakan pada frontend setelah RLS diverifikasi.
 
-**Penting:** login dan pembatasan peran pada versi lokal ini ditujukan untuk pemisahan penggunaan sederhana pada satu perangkat, bukan autentikasi keamanan tingkat server. Pengguna yang memiliki akses teknis ke browser/perangkat dapat memodifikasi data lokal. Untuk penggunaan lintas perangkat atau data keuangan yang memerlukan kontrol akses kuat, diperlukan backend dan pengamanan server (yang tidak termasuk versi ini).
+## Login dan data lokal versi saat ini
+Pada versi transisi, aplikasi membuat akun lokal untuk Ketua, Bendahara, Sekretaris, dan Anggota. Akun serta transaksi tersimpan di localStorage browser dan tidak otomatis tersedia di perangkat lain.
+
+## Keamanan dan batasan
+- Skema Supabase menggunakan Row Level Security untuk membatasi data berdasarkan organisasi dan peran.
+- Login lokal versi saat ini bukan autentikasi server dan bukan kontrol keamanan produksi.
+- Audit lokal dapat diubah oleh pemilik perangkat. Audit server baru akan berlaku setelah integrasi frontend.
+- Data lama tidak otomatis dipindahkan. Unduh backup JSON sebelum migrasi.
 
 ## Deploy GitHub Pages
-1. Buka repository > Settings > Pages.
-2. Pilih Deploy from a branch, branch `main`, folder `/ (root)`, lalu Save.
-3. Tunggu deployment dan buka URL Pages repository.
-
-## Backup
-Gunakan tombol Backup di bagian atas atau Pengaturan > Backup & pemulihan untuk mengunduh file JSON. Pulihkan melalui input Pulihkan backup JSON.
+Repository menggunakan GitHub Pages. Setelah perubahan frontend, lakukan hard refresh (`Ctrl + Shift + R`) jika browser masih menampilkan cache lama.
