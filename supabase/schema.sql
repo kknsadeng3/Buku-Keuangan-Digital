@@ -42,7 +42,7 @@ create table if not exists public.transactions (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,
   activity_id uuid references public.activities(id) on delete set null,
-  budget_id uuid references public.budgets(id) on delete set null,
+  budget_id uuid,
   type not null check (type in ('income','expense')),
   date date not null,
   amount numeric(18,2) not null check (amount > 0),
@@ -72,6 +72,8 @@ create table if not exists public.budgets (
   created_at timestamptz not null default now()
 );
 create index if not exists budgets_org_idx on public.budgets(organization_id);
+alter table public.transactions drop constraint if exists transactions_budget_id_fkey;
+alter table public.transactions add constraint transactions_budget_id_fkey foreign key (budget_id) references public.budgets(id) on delete set null;
 
 create table if not exists public.letters (
   id uuid primary key default gen_random_uuid(),
