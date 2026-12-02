@@ -225,35 +225,56 @@ $('resendConfirmation').onclick=async()=>{
   }catch(err){$authMessage().textContent=err.message||'Email konfirmasi belum dapat dikirim ulang. Coba beberapa saat lagi.';$authMessage().classList.remove('hidden');}
   finally{button.disabled=false;button.textContent='Kirim ulang email konfirmasi';}
 };
+let cloudBootStarted=false;
 async function cloudBoot(){
-  db.user=null;render();
-  $('roleLabel').textContent='Memeriksa sesi akun...';
+  if(cloudBootStarted)return;
+  cloudBootStarted=true;
+  $('roleLabel').textContent='Memulihkan sesi akun...';
   try{
+    // Biarkan Supabase menyelesaikan pemulihan token dari localStorage.
     const {data,error}=await cloudClient.auth.getSession();
     if(error)throw error;
-    if(data.session){
-      cloudUser=data.session.user;
-      $('authDialog').close();
-      await refreshMemberships();
-    }else{
+    const session=data?.session;
+    if(!session){
       cloudUser=null;
       showAuth();
+      return;
     }
+    cloudUser=session.user;
+    $('authDialog').close();
+    await refreshMemberships();
   }catch(err){
-    console.error(err);
-    // Jangan tampilkan login jika sesi Supabase sebenarnya masih tersimpan.
+    console.error('Pemulihan sesi gagal:',err);
+    // Jangan menghapus sesi atau melakukan signOut saat terjadi gangguan jaringan.
+    let session=null;
     try{
-      const {data:current}=await cloudClient.auth.getSession();
-      if(current?.session){
-        cloudUser=current.session.user;
-        $('authDialog').close();
-        toast('Akun masih aktif, tetapi organisasi belum berhasil dimuat. Periksa koneksi lalu muat ulang halaman.');
-        return;
-      }
-    }catch(sessionErr){console.error(sessionErr);}
-    toast('Sesi belum dapat dipulihkan: '+(err.message||'periksa koneksi'));
+      const result=await cloudClient.auth.getSession();
+      session=result?.data?.session||null;
+    }catch(retryError){console.error('Pemeriksaan sesi ulang gagal:',retryError);}
+    if(session){
+      cloudUser=session.user;
+      $('authDialog').close();
+      $('roleLabel').textContent='Akun aktif · organisasi belum termuat';
+      toast('Akun tetap aktif. Organisasi belum dapat dimuat karena gangguan koneksi atau akses.');
+      return;
+    }
+    toast('Sesi belum tersedia. Silakan masuk kembali.');
     showAuth();
   }
 }
 $('roleLabel').textContent='Menghubungkan ke akun online...';
+cloudClient.auth.onAuthStateChange((event,session)=>{
+  if(session){
+    cloudUser=session.user;
+    if(event==='SIGNED_IN' && !activeOrgId){
+      refreshMemberships().catch(err=>{
+        console.error('Gagal memuat organisasi setelah login:',err);
+        toast('Login berhasil, tetapi organisasi belum dapat dimuat.');
+      });
+    }
+  }else if(event==='SIGNED_OUT'){
+    cloudUser=null;
+    activeOrgId=null;
+  }
+});
 cloudBoot();
