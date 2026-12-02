@@ -76,7 +76,7 @@ $('switchAuthMode').onclick=()=>{
   $('cloudFullName').parentElement.classList.toggle('hidden',!signup);
   $('authSubmit').textContent=signup?'Daftar':'Masuk';
   $('switchAuthMode').textContent=signup?'Kembali ke login':'Buat akun baru';
-  $('authHint').textContent=signup?'Setelah akun terverifikasi, masuk lalu buat organisasi pertama.':'';
+  $('authHint').textContent=signup?'Setelah email terverifikasi, minta Ketua organisasi menambahkan email Anda.':'';
   $('resendConfirmation').classList.toggle('hidden',!signup);
 };
 async function openWorkspace(membership){
@@ -139,21 +139,23 @@ async function refreshMemberships(){
   const {data,error}=await cloudClient.from('memberships').select('organization_id,role,organizations(name)').order('created_at');
   if(error)throw error;
   cloudMemberships=data||[];
-  if(!cloudMemberships.length){
+  const hasMembership=cloudMemberships.length>0;
+  if(!hasMembership){
     $('cloudOrgSelect').innerHTML='<option value="">Belum ada organisasi yang ditetapkan</option>';
   }else{
     $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+' — '+esc(roles[m.role]||m.role)+'</option>').join('');
   }
-  const hasMembership=cloudMemberships.length>0;
-  $('cloudNewOrg').parentElement.classList.toggle('hidden',hasMembership);
-  $('createCloudOrg').classList.toggle('hidden',hasMembership);
-  $('cloudOrgDialog').querySelector('.muted').textContent=hasMembership?'Pilih organisasi dan jabatan yang telah ditetapkan oleh Ketua.':'Belum ada organisasi yang ditetapkan untuk akun ini. Anda dapat membuat organisasi baru.';
+  $('cloudOrgSelect').disabled=!hasMembership;
+  $('openCloudOrg').disabled=!hasMembership;
+  $('cloudNewOrg').parentElement.classList.add('hidden');
+  $('createCloudOrg').classList.add('hidden');
+  $('cloudOrgDialog').querySelector('.muted').textContent=hasMembership?'Pilih organisasi dan jabatan yang telah ditetapkan oleh Ketua.':'Akun Anda belum ditetapkan sebagai pengurus atau anggota oleh Ketua organisasi. Verifikasi email saja belum memberikan akses. Hubungi Ketua agar email Anda ditambahkan.';
   if(!$('cloudOrgDialog').open)$('cloudOrgDialog').showModal();
 }
 $('openCloudOrg').onclick=async e=>{
   e.preventDefault();
   const m=cloudMemberships[Number($('cloudOrgSelect').value)];
-  if(!m)return toast('Pilih organisasi yang tersedia atau buat organisasi baru.');
+  if(!m)return toast('Akun ini belum ditetapkan oleh Ketua organisasi.');
   try{await openWorkspace(m)}catch(err){toast(err.message||'Gagal membuka organisasi.')}
 };
 $('createCloudOrg').onclick=async()=>{
@@ -199,6 +201,7 @@ $('authForm').onsubmit=async e=>{
   }
   finally{submit.disabled=false;submit.textContent=cloudMode==='signup'?'Daftar':'Masuk';}
 };
+$('cloudOrgLogout').onclick=async()=>{try{await cloudClient.auth.signOut()}catch{}cloudUser=null;activeOrgId=null;$('cloudOrgDialog').close();showAuth();};
 $('logoutBtn').onclick=async()=>{
   try{await cloudClient.auth.signOut()}catch{}
   activeOrgId=null;cloudUser=null;db.user=null;persist();showAuth();
