@@ -52,9 +52,10 @@ $('reportMonth').value=today().slice(0,7);render();
 // Supabase account/workspace connection (data migration and cloud sync are a separate next step).
 const cloudClient=window.supabase.createClient(window.BKD_SUPABASE_URL,window.BKD_SUPABASE_ANON_KEY);
 let cloudMode='login',cloudUser=null,cloudMemberships=[],activeOrgId=null;
+const $authMessage=()=>$(cloudMode==='signup'?'signupMessage':'authMessage');
 function showAuth(){
   cloudMode='login';
-  $('authMessage').textContent='';$('authMessage').classList.add('hidden');
+  $authMessage().textContent='';$authMessage().classList.add('hidden');
   $('authTitle').textContent='Masuk ke akun organisasi';
   $('authIntro').textContent='Gunakan email dan kata sandi. Satu akun dapat menjadi anggota beberapa organisasi.';
   $('cloudFullName').classList.remove('required');
@@ -69,7 +70,7 @@ function showAuth(){
 $('switchAuthMode').onclick=()=>{
   cloudMode=cloudMode==='login'?'signup':'login';
   const signup=cloudMode==='signup';
-  $('authMessage').textContent='';$('authMessage').classList.add('hidden');
+  $authMessage().textContent='';$authMessage().classList.add('hidden');
   $('authTitle').textContent=signup?'Daftar akun baru':'Masuk ke akun organisasi';
   $('authIntro').textContent=signup?'Buat akun email pribadi. Gunakan email aktif untuk verifikasi.':'Gunakan email dan kata sandi akun Anda.';
   $('cloudFullName').parentElement.classList.toggle('hidden',!signup);
@@ -151,12 +152,12 @@ $('authForm').onsubmit=async e=>{
   e.preventDefault();
   const submit=$('authSubmit');submit.disabled=true;submit.textContent='Memproses...';
   try{
-    $('authMessage').textContent='';$('authMessage').classList.add('hidden');
+    $authMessage().textContent='';$authMessage().classList.add('hidden');
     const email=$('cloudEmail').value.trim().toLowerCase(),password=$('cloudPassword').value;
     if(cloudMode==='signup'){
       const {data,error}=await cloudClient.auth.signUp({email,password,options:{data:{full_name:$('cloudFullName').value.trim()},emailRedirectTo:'https://kknsadeng3.github.io/Buku-Keuangan-Digital/'}});
       if(error)throw error;
-      if(!data.session){$('resendConfirmation').classList.remove('hidden');$('authMessage').textContent='Pendaftaran diterima. Email konfirmasi sedang dikirim. Periksa kotak masuk dan folder spam. Jika belum menerima, gunakan tombol Kirim ulang email konfirmasi.';$('authMessage').classList.remove('hidden');$('authHint').textContent='Anda perlu mengonfirmasi email sebelum login.';return;}
+      if(!data.session){$('resendConfirmation').classList.remove('hidden');$authMessage().textContent='Pendaftaran diterima. Email konfirmasi sedang dikirim. Periksa kotak masuk dan folder spam. Jika belum menerima, gunakan tombol Kirim ulang email konfirmasi.';$authMessage().classList.remove('hidden');$('authHint').textContent='Anda perlu mengonfirmasi email sebelum login.';return;}
       cloudUser=data.user;
       $('authDialog').close();
       $('cloudNewOrg').value=$('cloudOrgName').value.trim();
@@ -175,8 +176,8 @@ $('authForm').onsubmit=async e=>{
     const visibleMessage=/email not confirmed/i.test(message)
       ? 'Email belum dikonfirmasi. Periksa email untuk menyelesaikan verifikasi.'
       : invalid ? 'Email atau kata sandi salah. Periksa kembali lalu coba lagi.' : message;
-    $('authMessage').textContent=visibleMessage;
-    $('authMessage').classList.remove('hidden');
+    $authMessage().textContent=visibleMessage;
+    $authMessage().classList.remove('hidden');
   }
   finally{submit.disabled=false;submit.textContent=cloudMode==='signup'?'Daftar':'Masuk';}
 };
@@ -192,8 +193,8 @@ $('resendConfirmation').onclick=async()=>{
   try{
     const {error}=await cloudClient.auth.resend({type:'signup',email,options:{emailRedirectTo:'https://kknsadeng3.github.io/Buku-Keuangan-Digital/'}});
     if(error)throw error;
-    $('authMessage').textContent='Permintaan kirim ulang berhasil. Periksa kotak masuk dan folder spam.';$('authMessage').classList.remove('hidden');
-  }catch(err){$('authMessage').textContent=err.message||'Email konfirmasi belum dapat dikirim ulang. Coba beberapa saat lagi.';$('authMessage').classList.remove('hidden');}
+    $authMessage().textContent='Permintaan kirim ulang berhasil. Periksa kotak masuk dan folder spam.';$authMessage().classList.remove('hidden');
+  }catch(err){$authMessage().textContent=err.message||'Email konfirmasi belum dapat dikirim ulang. Coba beberapa saat lagi.';$authMessage().classList.remove('hidden');}
   finally{button.disabled=false;button.textContent='Kirim ulang email konfirmasi';}
 };
 async function cloudBoot(){
