@@ -264,14 +264,11 @@ async function cloudBoot(){
 }
 $('roleLabel').textContent='Menghubungkan ke akun online...';
 cloudClient.auth.onAuthStateChange((event,session)=>{
+  // Callback auth hanya memperbarui state lokal. Jangan menjalankan query Supabase
+  // dari dalam callback ini karena dapat menahan lock proses pemulihan sesi.
+  // cloudBoot() dan handler login masing-masing memuat organisasi setelah sesi siap.
   if(session){
     cloudUser=session.user;
-    if(event==='SIGNED_IN' && !activeOrgId){
-      refreshMemberships().catch(err=>{
-        console.error('Gagal memuat organisasi setelah login:',err);
-        toast('Login berhasil, tetapi organisasi belum dapat dimuat.');
-      });
-    }
   }else if(event==='SIGNED_OUT'){
     cloudUser=null;
     activeOrgId=null;
