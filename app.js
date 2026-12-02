@@ -70,7 +70,8 @@ function showAuth(){
 $('switchAuthMode').onclick=()=>{
   cloudMode=cloudMode==='login'?'signup':'login';
   const signup=cloudMode==='signup';
-  $authMessage().textContent='';$authMessage().classList.add('hidden');
+  $('authMessage').textContent='';$('authMessage').classList.add('hidden');
+  $('signupMessage').textContent='';$('signupMessage').classList.add('hidden');
   $('authTitle').textContent=signup?'Daftar akun baru':'Masuk ke akun organisasi';
   $('authIntro').textContent=signup?'Buat akun email pribadi. Gunakan email aktif untuk verifikasi.':'Gunakan email dan kata sandi akun Anda.';
   $('cloudFullName').parentElement.classList.toggle('hidden',!signup);
