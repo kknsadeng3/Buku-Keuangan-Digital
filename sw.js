@@ -1,5 +1,5 @@
-const CACHE='bkd-shell-v17';
-const APP_SCRIPT='./app.js?v=20261202-diagnostic1';
+const CACHE='bkd-shell-v18';
+const APP_SCRIPT='./app.js?v=20261202c';
 const ASSETS=['./','./index.html','./styles.css',APP_SCRIPT,'./supabase-config.js','./manifest.webmanifest','./icon.svg'];
 
 self.addEventListener('install',event=>{
