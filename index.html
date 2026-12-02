@@ -5,9 +5,39 @@
 <meta name="theme-color" content="#102b4e"><meta name="description" content="Aplikasi pembukuan organisasi yang offline-first, transparan, dan akuntabel.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Buku Keuangan Digital</title><link rel="stylesheet" href="styles.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./supabase-config.js"></script>
-<script defer src="app.js?v=20261202-sessionfix"></script>
+<script>
+(async()=>{
+  const loadScript=src=>new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=src;
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('Gagal memuat '+src));
+    document.head.appendChild(script);
+  });
+  try{
+    try{
+      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+    }catch(primaryError){
+      console.warn('CDN utama Supabase gagal, mencoba cadangan.',primaryError);
+      await loadScript('https://unpkg.com/@supabase/supabase-js@2');
+    }
+    await loadScript('./supabase-config.js');
+    await new Promise(resolve=>{
+      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',resolve,{once:true});
+      else resolve();
+    });
+    await loadScript('./app.js?v=20261202-supabase-loader');
+  }catch(error){
+    console.error('Aplikasi gagal memulai:',error);
+    const role=document.getElementById('roleLabel');
+    const user=document.getElementById('currentUser');
+    if(role)role.textContent='Koneksi aplikasi gagal dimuat';
+    if(user)user.textContent='Periksa koneksi internet';
+    const toast=document.getElementById('toast');
+    if(toast){toast.textContent='Komponen login belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.';toast.classList.add('show');}
+  }
+})();
+</script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="#"><span class="brandmark">BK</span><span><b>Buku Keuangan Digital</b><small>Keuangan organisasi yang transparan</small></span></a><div class="top-actions"><span class="status offline">● Mode lokal</span><span id="currentUser" class="muted">Belum login</span><button class="btn ghost" id="logoutBtn">Keluar</button><button class="btn ghost" id="backupBtn">Backup</button></div></header>
