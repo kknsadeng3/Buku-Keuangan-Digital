@@ -60,7 +60,6 @@ function showAuth(){
   $('authIntro').textContent='Gunakan email dan kata sandi. Satu akun dapat menjadi anggota beberapa organisasi.';
   $('cloudFullName').classList.remove('required');
   $('cloudFullName').parentElement.classList.add('hidden');
-  $('cloudOrgName').parentElement.classList.add('hidden');
   $('authSubmit').textContent='Masuk';
   $('switchAuthMode').textContent='Buat akun baru';
   $('authHint').textContent='Jika belum memiliki akun, pilih Buat akun baru.';
@@ -75,7 +74,6 @@ $('switchAuthMode').onclick=()=>{
   $('authTitle').textContent=signup?'Daftar akun baru':'Masuk ke akun organisasi';
   $('authIntro').textContent=signup?'Buat akun email pribadi. Gunakan email aktif untuk verifikasi.':'Gunakan email dan kata sandi akun Anda.';
   $('cloudFullName').parentElement.classList.toggle('hidden',!signup);
-  $('cloudOrgName').parentElement.classList.toggle('hidden',!signup);
   $('authSubmit').textContent=signup?'Daftar':'Masuk';
   $('switchAuthMode').textContent=signup?'Kembali ke login':'Buat akun baru';
   $('authHint').textContent=signup?'Setelah akun terverifikasi, masuk lalu buat organisasi pertama.':'';
@@ -91,6 +89,7 @@ async function openWorkspace(membership){
   persist();
   $('cloudOrgDialog').close();
   $('orgTitle').textContent=orgName;
+  if($('memberOrgName'))$('memberOrgName').value=orgName;
   $('roleLabel').textContent=db.user.display+' · Akun online / data lokal sementara';
   $('authDialog').close();
   toast('Berhasil masuk ke '+orgName+'. Catatan: sinkronisasi data cloud belum diaktifkan.');
@@ -120,6 +119,22 @@ $('memberForm').onsubmit=async e=>{
   finally{button.disabled=false;button.textContent='Tambahkan ke organisasi';}
 };
 $('refreshMembers').onclick=renderMembers;
+$('memberOrgForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(!activeOrgId||!can('members'))return toast('Hanya Ketua yang dapat mengubah nama organisasi.');
+  const name=$('memberOrgName').value.trim();
+  if(name.length<2)return toast('Nama organisasi minimal 2 karakter.');
+  const button=$('saveMemberOrg');button.disabled=true;button.textContent='Menyimpan...';
+  try{
+    const {error}=await cloudClient.from('organizations').update({name}).eq('id',activeOrgId);
+    if(error)throw error;
+    db.settings.org=name;persist();
+    $('orgTitle').textContent=name;
+    cloudMemberships.forEach(m=>{if(m.organization_id===activeOrgId&&m.organizations)m.organizations.name=name;});
+    toast('Nama organisasi berhasil diperbarui.');
+  }catch(err){toast(err.message||'Nama organisasi gagal diperbarui.');}
+  finally{button.disabled=false;button.textContent='Simpan nama organisasi';}
+};
 async function refreshMemberships(){
   const {data,error}=await cloudClient.from('memberships').select('organization_id,role,organizations(name)').order('created_at');
   if(error)throw error;
@@ -127,7 +142,7 @@ async function refreshMemberships(){
   if(!cloudMemberships.length){
     $('cloudOrgSelect').innerHTML='<option value="">Belum ada organisasi</option>';
   }else{
-    $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+' · '+esc(roles[m.role]||m.role)+'</option>').join('');
+    $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+'</option>').join('');
   }
   if(!$('cloudOrgDialog').open)$('cloudOrgDialog').showModal();
 }
@@ -161,9 +176,7 @@ $('authForm').onsubmit=async e=>{
       if(!data.session){$('resendConfirmation').classList.remove('hidden');$authMessage().textContent='Pendaftaran diterima. Email konfirmasi sedang dikirim. Periksa kotak masuk dan folder spam. Jika belum menerima, gunakan tombol Kirim ulang email konfirmasi.';$authMessage().classList.remove('hidden');$('authHint').textContent='Anda perlu mengonfirmasi email sebelum login.';return;}
       cloudUser=data.user;
       $('authDialog').close();
-      $('cloudNewOrg').value=$('cloudOrgName').value.trim();
       await refreshMemberships();
-      if(!cloudMemberships.length&&$('cloudNewOrg').value)await $('createCloudOrg').onclick();
     }else{
       const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
       if(error)throw error;
