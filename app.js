@@ -39,8 +39,8 @@ $('authForm').onsubmit=async e=>{
       if(error)throw error;
       if(!data.session){
         $('resendConfirmation').classList.remove('hidden');
-        $('authMessage').textContent='Pendaftaran diterima. Silakan konfirmasi email sebelum login. Periksa kotak masuk dan folder spam.';
-        $('authMessage').classList.remove('hidden');
+        $authMessage().textContent='Pendaftaran diterima. Silakan konfirmasi email sebelum login. Periksa kotak masuk dan folder spam.';
+        $authMessage().classList.remove('hidden');
         $('authHint').textContent='Setelah email dikonfirmasi, kembali ke halaman ini dan masuk menggunakan akun Anda.';
         return;
       }
