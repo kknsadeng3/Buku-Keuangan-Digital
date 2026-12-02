@@ -50,7 +50,7 @@ $('logoutBtn').onclick=()=>{if(!db.user)return;const who=db.user.display;db.user
 $('reportMonth').value=today().slice(0,7);render();
 
 // Supabase account/workspace connection (data migration and cloud sync are a separate next step).
-const cloudClient=window.supabase.createClient(window.BKD_SUPABASE_URL,window.BKD_SUPABASE_ANON_KEY);
+const cloudClient=window.supabase.createClient(window.BKD_SUPABASE_URL,window.BKD_SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
 let cloudMode='login',cloudUser=null,cloudMemberships=[],activeOrgId=null;
 const $authMessage=()=>$(cloudMode==='signup'?'signupMessage':'authMessage');
 function showAuth(){
@@ -241,6 +241,16 @@ async function cloudBoot(){
     }
   }catch(err){
     console.error(err);
+    // Jangan tampilkan login jika sesi Supabase sebenarnya masih tersimpan.
+    try{
+      const {data:current}=await cloudClient.auth.getSession();
+      if(current?.session){
+        cloudUser=current.session.user;
+        $('authDialog').close();
+        toast('Akun masih aktif, tetapi organisasi belum berhasil dimuat. Periksa koneksi lalu muat ulang halaman.');
+        return;
+      }
+    }catch(sessionErr){console.error(sessionErr);}
     toast('Sesi belum dapat dipulihkan: '+(err.message||'periksa koneksi'));
     showAuth();
   }
