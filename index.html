@@ -6,36 +6,58 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Buku Keuangan Digital</title><link rel="stylesheet" href="styles.css">
 <script>
-(async()=>{
-  const loadScript=src=>new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    script.src=src;
-    script.onload=resolve;
-    script.onerror=()=>reject(new Error('Gagal memuat '+src));
-    document.head.appendChild(script);
-  });
-  try{
-    try{
-      await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
-    }catch(primaryError){
-      console.warn('CDN utama Supabase gagal, mencoba cadangan.',primaryError);
-      await loadScript('https://unpkg.com/@supabase/supabase-js@2');
-    }
-    await loadScript('./supabase-config.js');
-    await new Promise(resolve=>{
-      if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',resolve,{once:true});
-      else resolve();
-    });
-    await loadScript('./app.js?v=20261202-supabase-loader');
-  }catch(error){
-    console.error('Aplikasi gagal memulai:',error);
+(function(){
+  function showStartupError(message){
+    console.error('BKD startup:',message);
     const role=document.getElementById('roleLabel');
     const user=document.getElementById('currentUser');
-    if(role)role.textContent='Koneksi aplikasi gagal dimuat';
-    if(user)user.textContent='Periksa koneksi internet';
+    if(role)role.textContent='Aplikasi gagal dimulai';
+    if(user)user.textContent='Kesalahan pemuatan';
     const toast=document.getElementById('toast');
-    if(toast){toast.textContent='Komponen login belum berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.';toast.classList.add('show');}
+    if(toast){toast.textContent='Aplikasi gagal memuat: '+message;toast.classList.add('show');}
   }
+  window.addEventListener('error',function(e){
+    if(e&&e.message)showStartupError(e.message);
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    const reason=e&&e.reason;
+    showStartupError(reason&&reason.message?reason.message:String(reason||'Kesalahan proses aplikasi'));
+  });
+  function loadScript(src){
+    return new Promise(function(resolve,reject){
+      const s=document.createElement('script');
+      s.src=src;
+      s.onload=function(){resolve();};
+      s.onerror=function(){reject(new Error('Tidak dapat memuat '+src));};
+      document.head.appendChild(s);
+    });
+  }
+  async function start(){
+    try{
+      try{
+        await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+      }catch(e){
+        console.warn('CDN jsDelivr gagal, mencoba unpkg',e);
+      }
+      if(!window.supabase||typeof window.supabase.createClient!=='function'){
+        await loadScript('https://unpkg.com/@supabase/supabase-js@2');
+      }
+      if(!window.supabase||typeof window.supabase.createClient!=='function'){
+        throw new Error('Pustaka Supabase tidak tersedia pada kedua CDN');
+      }
+      await loadScript('./supabase-config.js?v=20261202b');
+      if(!window.BKD_SUPABASE_URL||!window.BKD_SUPABASE_ANON_KEY){
+        throw new Error('Konfigurasi Supabase tidak terbaca');
+      }
+      if(document.readyState==='loading'){
+        await new Promise(function(resolve){document.addEventListener('DOMContentLoaded',resolve,{once:true});});
+      }
+      await loadScript('./app.js?v=20261202-diagnostic1');
+    }catch(e){
+      showStartupError(e&&e.message?e.message:String(e));
+    }
+  }
+  start();
 })();
 </script>
 </head>
