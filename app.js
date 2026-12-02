@@ -140,11 +140,11 @@ async function refreshMemberships(){
   if(error)throw error;
   cloudMemberships=data||[];
   if(!cloudMemberships.length){
-    $('cloudOrgSelect').innerHTML='<option value="">Belum ada organisasi</option>';
+    $('cloudOrgSelect').innerHTML='<option value="">Belum ada organisasi yang ditetapkan</option>';
   }else{
-    $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+'</option>').join('');
+    $('cloudOrgSelect').innerHTML=cloudMemberships.map((m,i)=>'<option value="'+i+'">'+esc(m.organizations?.name||'Organisasi')+' — '+esc(roles[m.role]||m.role)+'</option>').join('');
   }
-  if(!$('cloudOrgDialog').open)$('cloudOrgDialog').showModal();
+  const hasMembership=cloudMemberships.length>0;\n  $('cloudNewOrg').parentElement.classList.toggle('hidden',hasMembership);\n  $('createCloudOrg').classList.toggle('hidden',hasMembership);\n  $('cloudOrgDialog').querySelector('.muted').textContent=hasMembership?'Pilih organisasi dan jabatan yang telah ditetapkan oleh Ketua.':'Belum ada organisasi yang ditetapkan untuk akun ini. Anda dapat membuat organisasi baru.';\n  if(!$('cloudOrgDialog').open)$('cloudOrgDialog').showModal();
 }
 $('openCloudOrg').onclick=async e=>{
   e.preventDefault();
