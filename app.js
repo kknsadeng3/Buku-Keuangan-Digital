@@ -88,6 +88,7 @@ async function openWorkspace(membership){
   db=load();
   db.settings.org=orgName;
   db.user={role:membership.role,display:roles[membership.role]||membership.role,username:cloudUser.email};
+  document.body.classList.add('bkd-authenticated');
   persist();
   $('cloudOrgDialog').close();
   $('orgTitle').textContent=orgName;
@@ -141,6 +142,8 @@ async function refreshMemberships(){
   const {data,error}=await cloudClient.from('memberships').select('organization_id,role,organizations(name)').order('created_at');
   if(error)throw error;
   cloudMemberships=data||[];
+  // Login dialog hanya ditutup setelah server berhasil mengembalikan daftar organisasi.
+  $('authDialog').close();
   const hasMembership=cloudMemberships.length>0;
   const lastOrgId=localStorage.getItem('bkd_last_org_id');
   const remembered=cloudMemberships.find(m=>m.organization_id===lastOrgId);
@@ -189,13 +192,11 @@ $('authForm').onsubmit=async e=>{
       if(error)throw error;
       if(!data.session){$('resendConfirmation').classList.remove('hidden');$authMessage().textContent='Pendaftaran diterima. Email konfirmasi sedang dikirim. Periksa kotak masuk dan folder spam. Jika belum menerima, gunakan tombol Kirim ulang email konfirmasi.';$authMessage().classList.remove('hidden');$('authHint').textContent='Anda perlu mengonfirmasi email sebelum login.';return;}
       cloudUser=data.user;
-      $('authDialog').close();
       await refreshMemberships();
     }else{
       const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
       if(error)throw error;
       cloudUser=data.user;
-      $('authDialog').close();
       await refreshMemberships();
     }
   }catch(err){
@@ -209,10 +210,12 @@ $('authForm').onsubmit=async e=>{
   }
   finally{submit.disabled=false;submit.textContent=cloudMode==='signup'?'Daftar':'Masuk';}
 };
-$('cloudOrgLogout').onclick=async()=>{try{await cloudClient.auth.signOut()}catch{}cloudUser=null;activeOrgId=null;$('cloudOrgDialog').close();showAuth();};
+$('cloudOrgLogout').onclick=async()=>{try{await cloudClient.auth.signOut()}catch{}cloudUser=null;activeOrgId=null;document.body.classList.remove('bkd-authenticated');$('cloudOrgDialog').close();showAuth();};
 $('logoutBtn').onclick=async()=>{
   try{await cloudClient.auth.signOut()}catch{}
-  activeOrgId=null;cloudUser=null;db.user=null;persist();showAuth();
+  activeOrgId=null;cloudUser=null;db.user=null;
+  document.body.classList.remove('bkd-authenticated');
+  persist();showAuth();
 };
 
 $('resendConfirmation').onclick=async()=>{
@@ -230,49 +233,24 @@ let cloudBootStarted=false;
 async function cloudBoot(){
   if(cloudBootStarted)return;
   cloudBootStarted=true;
-  $('roleLabel').textContent='Memulihkan sesi akun...';
-  try{
-    // Biarkan Supabase menyelesaikan pemulihan token dari localStorage.
-    const {data,error}=await cloudClient.auth.getSession();
-    if(error)throw error;
-    const session=data?.session;
-    if(!session){
-      cloudUser=null;
-      showAuth();
-      return;
-    }
-    cloudUser=session.user;
-    $('authDialog').close();
-    await refreshMemberships();
-  }catch(err){
-    console.error('Pemulihan sesi gagal:',err);
-    // Jangan menghapus sesi atau melakukan signOut saat terjadi gangguan jaringan.
-    let session=null;
-    try{
-      const result=await cloudClient.auth.getSession();
-      session=result?.data?.session||null;
-    }catch(retryError){console.error('Pemeriksaan sesi ulang gagal:',retryError);}
-    if(session){
-      cloudUser=session.user;
-      $('authDialog').close();
-      $('roleLabel').textContent='Akun aktif · organisasi belum termuat';
-      toast('Akun tetap aktif. Organisasi belum dapat dimuat karena gangguan koneksi atau akses.');
-      return;
-    }
-    toast('Sesi belum tersedia. Silakan masuk kembali.');
-    showAuth();
-  }
+  // Alur wajib: setiap pembukaan tautan dimulai dari login.
+  // Sesi lama di Supabase tidak boleh membuka dashboard tanpa login eksplisit.
+  cloudUser=null;
+  activeOrgId=null;
+  document.body.classList.remove('bkd-authenticated');
+  $('roleLabel').textContent='Silakan login untuk melanjutkan';
+  showAuth();
 }
 $('roleLabel').textContent='Menghubungkan ke akun online...';
 cloudClient.auth.onAuthStateChange((event,session)=>{
-  // Callback auth hanya memperbarui state lokal. Jangan menjalankan query Supabase
-  // dari dalam callback ini karena dapat menahan lock proses pemulihan sesi.
-  // cloudBoot() dan handler login masing-masing memuat organisasi setelah sesi siap.
-  if(session){
+  // Jangan menganggap sesi yang dipulihkan otomatis sebagai login baru.
+  // Pengguna harus mengisi form login sebelum ruang organisasi dibuka.
+  if(event==='SIGNED_IN'&&session){
     cloudUser=session.user;
   }else if(event==='SIGNED_OUT'){
     cloudUser=null;
     activeOrgId=null;
+    document.body.classList.remove('bkd-authenticated');
   }
 });
 cloudBoot();
