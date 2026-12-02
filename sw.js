@@ -29,7 +29,7 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET'||url.origin!==self.location.origin)return;
 
   const isNavigation=request.mode==='navigate';
-  const isDynamic=isNavigation||/\\.(html|js)$/i.test(url.pathname);
+  const isDynamic=isNavigation||/\.(html|js)$/i.test(url.pathname);
 
   if(isDynamic){
     event.respondWith((async()=>{
