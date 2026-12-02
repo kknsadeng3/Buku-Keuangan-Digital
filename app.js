@@ -141,7 +141,19 @@ $('authForm').onsubmit=async e=>{
       $('authDialog').close();
       await refreshMemberships();
     }
-  }catch(err){toast(err.message||'Tidak dapat menghubungkan akun.')}
+  }catch(err){
+    const message=String(err?.message||'Tidak dapat menghubungkan akun.');
+    if(cloudMode==='login'){
+      const invalid=/invalid login credentials|invalid email or password|email not confirmed/i.test(message);
+      const visibleMessage=/email not confirmed/i.test(message)
+        ? 'Email belum dikonfirmasi. Periksa email untuk menyelesaikan verifikasi.'
+        : invalid ? 'Email atau kata sandi salah. Periksa kembali lalu coba lagi.' : message;
+      $('authMessage').textContent=visibleMessage;
+      $('authMessage').classList.remove('hidden');
+    }else{
+      toast(message);
+    }
+  }
   finally{submit.disabled=false;submit.textContent=cloudMode==='signup'?'Daftar':'Masuk';}
 };
 $('logoutBtn').onclick=async()=>{
