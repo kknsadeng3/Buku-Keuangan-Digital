@@ -1,4 +1,5 @@
-let STORE='bkd_local_roles_v2';
+const lastOrgOnStartup=localStorage.getItem('bkd_last_org_id');
+let STORE=lastOrgOnStartup?'bkd_local_org_'+lastOrgOnStartup:'bkd_local_roles_v2';
 const roles={ketua:'Ketua',bendahara:'Bendahara',sekretaris:'Sekretaris',anggota:'Anggota'};
 const defaults={settings:{org:'Organisasi Saya',treasurer:''},transactions:[],activities:[],budgets:[],audit:[],letters:[],accounts:[],user:null};
 let db=load(),editingId=null,editingLetterId=null,editingActivityId=null;
