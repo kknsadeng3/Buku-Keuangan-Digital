@@ -81,6 +81,7 @@ $('switchAuthMode').onclick=()=>{
 };
 async function openWorkspace(membership){
   activeOrgId=membership.organization_id;
+  localStorage.setItem('bkd_last_org_id',activeOrgId);
   const orgName=membership.organizations?.name||'Organisasi';
   STORE='bkd_local_org_'+activeOrgId;
   db=load();
@@ -140,6 +141,12 @@ async function refreshMemberships(){
   if(error)throw error;
   cloudMemberships=data||[];
   const hasMembership=cloudMemberships.length>0;
+  const lastOrgId=localStorage.getItem('bkd_last_org_id');
+  const remembered=cloudMemberships.find(m=>m.organization_id===lastOrgId);
+  if(hasMembership && (remembered || cloudMemberships.length===1)){
+    await openWorkspace(remembered || cloudMemberships[0]);
+    return;
+  }
   if(!hasMembership){
     $('cloudOrgSelect').innerHTML='<option value="">Belum ada organisasi yang ditetapkan</option>';
   }else{
@@ -220,8 +227,7 @@ $('resendConfirmation').onclick=async()=>{
 };
 async function cloudBoot(){
   db.user=null;render();
-  // Tampilkan login seketika; pemeriksaan sesi Supabase berjalan setelahnya.
-  showAuth();
+  $('roleLabel').textContent='Memeriksa sesi akun...';
   try{
     const {data,error}=await cloudClient.auth.getSession();
     if(error)throw error;
@@ -229,10 +235,13 @@ async function cloudBoot(){
       cloudUser=data.session.user;
       $('authDialog').close();
       await refreshMemberships();
+    }else{
+      cloudUser=null;
+      showAuth();
     }
   }catch(err){
     console.error(err);
-    toast('Koneksi Supabase gagal: '+(err.message||'periksa konfigurasi'));
+    toast('Sesi belum dapat dipulihkan: '+(err.message||'periksa koneksi'));
     showAuth();
   }
 }
